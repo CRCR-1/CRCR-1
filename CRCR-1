@@ -1,0 +1,1896 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>球球大作战</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Segoe UI', Arial, sans-serif;
+        }
+        
+        body {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            background: linear-gradient(135deg, #f5f7fa, #e4e8f0, #d5dbe5);
+            padding: 20px;
+            overflow: hidden;
+        }
+        
+        .game-container {
+            width: 1000px;
+            max-width: 95%;
+            height: 700px;
+            background-color: rgba(255, 255, 255, 0.95);
+            border-radius: 15px;
+            padding: 15px;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.15);
+            position: relative;
+            overflow: hidden;
+            border: 1px solid #e0e0e0;
+        }
+        
+        .game-header {
+            position: absolute;
+            top: 20px;
+            left: 20px;
+            z-index: 10;
+            color: #333;
+            text-shadow: 1px 1px 2px rgba(0, 0, 0, 0.1);
+        }
+        
+        .game-header h1 {
+            font-size: 2.2rem;
+            margin-bottom: 10px;
+            color: #4facfe;
+            text-shadow: 0 0 5px rgba(79, 172, 254, 0.3);
+        }
+        
+        .stats {
+            display: flex;
+            gap: 25px;
+            margin-bottom: 15px;
+        }
+        
+        .stat-box {
+            background: rgba(255, 255, 255, 0.9);
+            padding: 10px 20px;
+            border-radius: 10px;
+            border: 1px solid rgba(79, 172, 254, 0.2);
+            min-width: 120px;
+            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.05);
+        }
+        
+        .stat-value {
+            font-size: 2rem;
+            font-weight: bold;
+            color: #4facfe;
+        }
+        
+        .stat-label {
+            font-size: 0.9rem;
+            color: #666;
+        }
+        
+        .controls {
+            position: absolute;
+            top: 20px;
+            right: 20px;
+            z-index: 10;
+            display: flex;
+            gap: 15px;
+        }
+        
+        button {
+            padding: 12px 24px;
+            font-size: 1rem;
+            font-weight: bold;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            background: linear-gradient(to right, #4facfe, #00f2fe);
+            color: white;
+            box-shadow: 0 4px 10px rgba(0, 0, 0, 0.1);
+        }
+        
+        button:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 6px 15px rgba(0, 0, 0, 0.15);
+        }
+        
+        button:active {
+            transform: translateY(1px);
+        }
+        
+        button:disabled {
+            opacity: 0.6;
+            cursor: not-allowed;
+            transform: none;
+        }
+        
+        .game-canvas-container {
+            width: 100%;
+            height: 100%;
+            position: relative;
+            overflow: hidden;
+            border-radius: 8px;
+            border: 3px solid rgba(79, 172, 254, 0.1);
+            background-color: #f8fafc;
+        }
+        
+        canvas {
+            display: block;
+            background-color: #f0f5ff;
+        }
+        
+        .instructions {
+            position: absolute;
+            bottom: 20px;
+            left: 20px;
+            background: rgba(255, 255, 255, 0.9);
+            padding: 15px;
+            border-radius: 10px;
+            color: #333;
+            max-width: 300px;
+            z-index: 10;
+            border: 1px solid rgba(0, 0, 0, 0.08);
+            box-shadow: 0 4px 8px rgba(0, 0, 0, 0.05);
+        }
+        
+        .instructions h3 {
+            margin-bottom: 10px;
+            color: #00f2fe;
+        }
+        
+        .instructions ul {
+            padding-left: 20px;
+        }
+        
+        .instructions li {
+            margin-bottom: 8px;
+            font-size: 0.9rem;
+            line-height: 1.4;
+        }
+        
+        .instructions .highlight {
+            color: #4facfe;
+            font-weight: bold;
+        }
+        
+        .game-over {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background-color: rgba(255, 255, 255, 0.95);
+            display: none;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            color: #333;
+            z-index: 20;
+            border-radius: 8px;
+            text-align: center;
+            padding: 30px;
+        }
+        
+        .game-over h2 {
+            font-size: 3.5rem;
+            margin-bottom: 20px;
+            color: #4facfe;
+            text-shadow: 0 0 10px rgba(79, 172, 254, 0.3);
+        }
+        
+        .game-over p {
+            font-size: 1.3rem;
+            margin-bottom: 10px;
+            color: #666;
+        }
+        
+        .final-score {
+            font-size: 4rem;
+            color: #00f2fe;
+            margin: 20px 0;
+            text-shadow: 0 0 8px rgba(0, 242, 254, 0.3);
+        }
+        
+        .target-score {
+            color: #4facfe;
+            font-weight: bold;
+        }
+        
+        .mini-map {
+            position: absolute;
+            bottom: 20px;
+            right: 20px;
+            width: 150px;
+            height: 150px;
+            background: rgba(255, 255, 255, 0.9);
+            border-radius: 8px;
+            border: 2px solid rgba(79, 172, 254, 0.3);
+            overflow: hidden;
+            z-index: 10;
+            box-shadow: 0 4px 8px rgba(0, 0, 0, 0.05);
+        }
+        
+        .mini-map-canvas {
+            width: 100%;
+            height: 100%;
+        }
+        
+        .player-level {
+            position: absolute;
+            top: 10px;
+            left: 10px;
+            font-size: 1.2rem;
+            color: #00f2fe;
+            font-weight: bold;
+            text-shadow: 0 0 3px rgba(255, 255, 255, 0.8);
+        }
+        
+        .hint {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            color: rgba(51, 51, 51, 0.7);
+            font-size: 1.5rem;
+            text-align: center;
+            z-index: 5;
+            pointer-events: none;
+            max-width: 80%;
+        }
+        
+        .level-indicator {
+            position: absolute;
+            top: 120px;
+            left: 20px;
+            background: rgba(255, 255, 255, 0.9);
+            padding: 8px 15px;
+            border-radius: 20px;
+            color: #333;
+            z-index: 10;
+            border: 1px solid rgba(79, 172, 254, 0.2);
+            font-size: 0.9rem;
+            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.05);
+        }
+        
+        .level-indicator .level {
+            color: #00f2fe;
+            font-weight: bold;
+        }
+        
+        .map-boundary {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            width: 100%;
+            height: 100%;
+            border: 2px dashed rgba(79, 172, 254, 0.2);
+            border-radius: 5px;
+            pointer-events: none;
+            z-index: 1;
+        }
+        
+        .performance-info {
+            position: absolute;
+            bottom: 180px;
+            right: 20px;
+            background: rgba(255, 255, 255, 0.9);
+            padding: 8px 12px;
+            border-radius: 8px;
+            color: #4facfe;
+            font-size: 0.8rem;
+            z-index: 10;
+            border: 1px solid rgba(79, 172, 254, 0.2);
+            box-shadow: 0 2px 4px rgba(0, 0, 0, 0.05);
+        }
+        
+        .key-controls {
+            position: absolute;
+            bottom: 180px;
+            left: 20px;
+            background: rgba(255, 255, 255, 0.9);
+            padding: 12px;
+            border-radius: 10px;
+            color: #333;
+            z-index: 10;
+            border: 1px solid rgba(0, 0, 0, 0.08);
+            width: 300px;
+            box-shadow: 0 4px 8px rgba(0, 0, 0, 0.05);
+        }
+        
+        .key-controls h3 {
+            margin-bottom: 10px;
+            color: #00f2fe;
+            font-size: 1rem;
+        }
+        
+        .key-row {
+            display: flex;
+            justify-content: center;
+            gap: 10px;
+            margin-bottom: 8px;
+        }
+        
+        .key {
+            width: 50px;
+            height: 50px;
+            background: rgba(255, 255, 255, 0.9);
+            border: 2px solid rgba(79, 172, 254, 0.3);
+            border-radius: 8px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: bold;
+            font-size: 1.2rem;
+            color: #333;
+            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+            transition: all 0.1s ease;
+        }
+        
+        .key.active {
+            background: rgba(79, 172, 254, 0.2);
+            transform: translateY(2px);
+            box-shadow: 0 2px 3px rgba(0, 0, 0, 0.1);
+            border-color: #4facfe;
+        }
+        
+        .split-info {
+            position: absolute;
+            top: 160px;
+            left: 20px;
+            background: rgba(255, 255, 255, 0.9);
+            padding: 8px 15px;
+            border-radius: 20px;
+            color: #333;
+            z-index: 10;
+            border: 1px solid rgba(79, 172, 254, 0.2);
+            font-size: 0.9rem;
+            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.05);
+            display: none;
+        }
+        
+        .split-info .split-text {
+            color: #ff6b6b;
+            font-weight: bold;
+        }
+        
+        .split-info .split-timer {
+            color: #4facfe;
+            font-weight: bold;
+        }
+        
+        .ability-info {
+            position: absolute;
+            top: 190px;
+            left: 20px;
+            background: rgba(255, 255, 255, 0.9);
+            padding: 8px 15px;
+            border-radius: 20px;
+            color: #333;
+            z-index: 10;
+            border: 1px solid rgba(79, 172, 254, 0.2);
+            font-size: 0.9rem;
+            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.05);
+        }
+        
+        .ability-info .ability-text {
+            color: #ff6b6b;
+            font-weight: bold;
+        }
+        
+        .split-key {
+            margin-top: 10px;
+            display: flex;
+            align-items: center;
+            gap: 5px;
+        }
+        
+        .split-key .key {
+            width: 30px;
+            height: 30px;
+            font-size: 0.9rem;
+        }
+        
+        @media (max-width: 768px) {
+            .game-container {
+                height: 600px;
+            }
+            
+            .game-header h1 {
+                font-size: 1.8rem;
+            }
+            
+            .stat-box {
+                padding: 8px 15px;
+                min-width: 100px;
+            }
+            
+            .stat-value {
+                font-size: 1.5rem;
+            }
+            
+            .instructions {
+                max-width: 200px;
+                font-size: 0.8rem;
+            }
+            
+            .mini-map {
+                width: 120px;
+                height: 120px;
+            }
+            
+            .key-controls {
+                width: 250px;
+                bottom: 160px;
+            }
+            
+            .key {
+                width: 40px;
+                height: 40px;
+                font-size: 1rem;
+            }
+            
+            .split-info {
+                top: 140px;
+            }
+            
+            .ability-info {
+                top: 170px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="game-container">
+        <div class="game-header">
+            <h1>球球大作战</h1>
+            <div class="stats">
+                <div class="stat-box">
+                    <div class="stat-value" id="score">0</div>
+                    <div class="stat-label">分数</div>
+                </div>
+                <div class="stat-box">
+                    <div class="stat-value" id="size">20</div>
+                    <div class="stat-label">大小</div>
+                </div>
+                <div class="stat-box">
+                    <div class="stat-value" id="target">7001</div>
+                    <div class="stat-label">目标</div>
+                </div>
+            </div>
+        </div>
+        
+        <div class="level-indicator">
+            等级: <span class="level" id="level">1</span> - <span id="levelName">小球球</span>
+        </div>
+        
+        <div class="split-info" id="splitInfo">
+            分裂状态: <span class="split-text">已分裂</span> | 
+            剩余时间: <span class="split-timer" id="splitTimer">15</span>秒
+        </div>
+        
+        <div class="ability-info" id="abilityInfo">
+            分裂能力: <span class="ability-text" id="abilityText">未解锁</span>
+            <div class="split-key">
+                <div class="key">Q</div>
+                <span>分裂(需4500分)</span>
+            </div>
+        </div>
+        
+        <div class="controls">
+            <button id="startBtn">开始游戏</button>
+            <button id="restartBtn" style="display:none;">重新开始</button>
+        </div>
+        
+        <div class="game-canvas-container">
+            <div class="map-boundary"></div>
+            <canvas id="gameCanvas"></canvas>
+            <div class="hint" id="hint">点击"开始游戏"按钮开始</div>
+            
+            <div class="game-over" id="gameOverScreen">
+                <h2>游戏胜利!</h2>
+                <p>恭喜你达到了目标分数!</p>
+                <div class="final-score" id="finalScore">7001</div>
+                <p>你可以重新开始游戏</p>
+                <button id="gameOverRestartBtn">重新开始</button>
+            </div>
+        </div>
+        
+        <div class="mini-map">
+            <canvas id="miniMapCanvas" class="mini-map-canvas"></canvas>
+            <div class="player-level" id="playerLevel">1</div>
+        </div>
+        
+        <div class="performance-info">
+            FPS: <span id="fpsCounter">60</span>
+        </div>
+        
+        <div class="key-controls">
+            <h3>方向键控制:</h3>
+            <div class="key-row">
+                <div class="key" id="keyUp">↑</div>
+            </div>
+            <div class="key-row">
+                <div class="key" id="keyLeft">←</div>
+                <div class="key" id="keyDown">↓</div>
+                <div class="key" id="keyRight">→</div>
+            </div>
+            <div class="split-key" style="margin-top: 10px; justify-content: center;">
+                <div class="key">Q</div>
+                <span>分裂</span>
+            </div>
+        </div>
+        
+        <div class="instructions">
+            <h3>游戏规则:</h3>
+            <ul>
+                <li>使用<span class="highlight">方向键</span>控制移动</li>
+                <li>吃掉<span class="highlight">小豆子</span>增加分数</li>
+                <li>吃掉<span class="highlight">比自己小的球</span>变大</li>
+                <li><span class="highlight">比你大的球</span>会追击你</li>
+                <li><span class="highlight">比你小的球</span>会躲避你</li>
+                <li><span class="highlight">4500分</span>后按<span class="highlight">Q键</span>分裂</li>
+                <li>分裂后15秒自动合并</li>
+                <li>达到<span class="highlight">7001分</span>即可获胜</li>
+                <li>球越大，移动速度<span class="highlight">越慢</span></li>
+            </ul>
+        </div>
+    </div>
+
+    <script>
+        // 获取DOM元素
+        const canvas = document.getElementById('gameCanvas');
+        const ctx = canvas.getContext('2d');
+        const miniMapCanvas = document.getElementById('miniMapCanvas');
+        const miniMapCtx = miniMapCanvas.getContext('2d');
+        const scoreElement = document.getElementById('score');
+        const sizeElement = document.getElementById('size');
+        const targetElement = document.getElementById('target');
+        const levelElement = document.getElementById('level');
+        const levelNameElement = document.getElementById('levelName');
+        const playerLevelElement = document.getElementById('playerLevel');
+        const startBtn = document.getElementById('startBtn');
+        const restartBtn = document.getElementById('restartBtn');
+        const gameOverScreen = document.getElementById('gameOverScreen');
+        const finalScoreElement = document.getElementById('finalScore');
+        const gameOverRestartBtn = document.getElementById('gameOverRestartBtn');
+        const hintElement = document.getElementById('hint');
+        const fpsCounter = document.getElementById('fpsCounter');
+        const splitInfo = document.getElementById('splitInfo');
+        const splitTimerElement = document.getElementById('splitTimer');
+        const abilityInfo = document.getElementById('abilityInfo');
+        const abilityText = document.getElementById('abilityText');
+        
+        // 键盘控制元素
+        const keyUp = document.getElementById('keyUp');
+        const keyDown = document.getElementById('keyDown');
+        const keyLeft = document.getElementById('keyLeft');
+        const keyRight = document.getElementById('keyRight');
+        
+        // 性能优化变量
+        let lastTime = 0;
+        let fps = 60;
+        const targetFPS = 60;
+        const frameTime = 1000 / targetFPS;
+        let lastFrameTime = 0;
+        
+        // 键盘控制状态
+        const keys = {
+            ArrowUp: false,
+            ArrowDown: false,
+            ArrowLeft: false,
+            ArrowRight: false,
+            w: false,
+            s: false,
+            a: false,
+            d: false,
+            q: false
+        };
+        
+        // 设置canvas尺寸
+        function resizeCanvas() {
+            const container = canvas.parentElement;
+            canvas.width = container.clientWidth;
+            canvas.height = container.clientHeight;
+            
+            miniMapCanvas.width = miniMapCanvas.parentElement.clientWidth;
+            miniMapCanvas.height = miniMapCanvas.parentElement.clientHeight;
+        }
+        
+        // 游戏变量
+        let gameRunning = false;
+        let score = 0;
+        let playerSize = 20;
+        const targetScore = 7001;
+        let animationId;
+        let level = 1;
+        
+        // 分裂相关变量
+        let isSplit = false; // 是否处于分裂状态
+        let splitTimer = 0; // 分裂计时器（秒）
+        const SPLIT_DURATION = 15; // 分裂持续时间（秒）
+        const SPLIT_SCORE_REQUIREMENT = 4500; // 分裂所需分数
+        let playerBalls = []; // 玩家球数组（分裂后）
+        let originalPlayerSize = 0; // 分裂前的原始大小
+        let originalPlayerScore = 0; // 分裂前的原始分数
+        
+        // 游戏世界变量（固定大小地图）
+        let worldWidth = 0;
+        let worldHeight = 0;
+        let cameraX = 0;
+        let cameraY = 0;
+        
+        // 玩家球对象（单球状态）
+        const player = {
+            x: 0,
+            y: 0,
+            size: playerSize,
+            color: '#4facfe',
+            speed: 8,
+            level: 1
+        };
+        
+        // 豆子数组（食物）
+        let beans = [];
+        const BEAN_COUNT = 200; // 豆子数量
+        
+        // 可食用的其他球数组
+        let edibleBalls = [];
+        const EDIBLE_BALL_COUNT = 30; // 可食用球数量
+        
+        // 球颜色数组
+        const ballColors = [
+            '#FF5252', '#FF4081', '#E040FB', '#7C4DFF', 
+            '#536DFE', '#448AFF', '#40C4FF', '#18FFFF', 
+            '#64FFDA', '#69F0AE', '#B2FF59', '#EEFF41',
+            '#FFD700', '#FFA500', '#FF8C00', '#FF6347'
+        ];
+        
+        // 豆子颜色数组（较浅的颜色）
+        const beanColors = [
+            '#FFB74D', '#FF8A65', '#FFD54F', '#AED581',
+            '#4DB6AC', '#4FC3F7', '#7986CB', '#BA68C8',
+            '#F06292', '#81C784', '#FFF176', '#FF8A80'
+        ];
+        
+        // 等级名称
+        const levelNames = [
+            "小球球", "中球球", "大球球", "巨球球", 
+            "超级球", "无敌球", "王者球", "神之球"
+        ];
+        
+        // 初始化游戏
+        function initGame() {
+            score = 0;
+            playerSize = 20;
+            player.size = playerSize;
+            player.speed = 8;
+            player.level = 1;
+            
+            // 重置分裂状态
+            isSplit = false;
+            splitTimer = 0;
+            playerBalls = [];
+            
+            // 更新分裂能力显示
+            updateAbilityDisplay();
+            splitInfo.style.display = 'none';
+            
+            // 设置地图大小为画布的3倍
+            worldWidth = canvas.width * 3;
+            worldHeight = canvas.height * 3;
+            
+            // 将玩家放在地图中央
+            player.x = worldWidth / 2;
+            player.y = worldHeight / 2;
+            
+            // 初始化摄像机位置
+            cameraX = player.x - canvas.width / 2;
+            cameraY = player.y - canvas.height / 2;
+            
+            // 清空数组
+            beans = [];
+            edibleBalls = [];
+            
+            // 创建豆子和可食用球
+            createBeans();
+            createEdibleBalls();
+            
+            // 更新显示
+            updateDisplay();
+            
+            // 隐藏游戏结束界面和提示
+            gameOverScreen.style.display = 'none';
+            hintElement.style.display = 'none';
+            
+            // 开始游戏循环
+            if (animationId) {
+                cancelAnimationFrame(animationId);
+            }
+            
+            gameRunning = true;
+            lastTime = performance.now();
+            gameLoop();
+        }
+        
+        // 更新分裂能力显示
+        function updateAbilityDisplay() {
+            if (score >= SPLIT_SCORE_REQUIREMENT && !isSplit) {
+                abilityText.textContent = "已解锁 (按Q分裂)";
+                abilityText.style.color = "#4facfe";
+            } else if (isSplit) {
+                abilityText.textContent = "分裂中...";
+                abilityText.style.color = "#ff6b6b";
+            } else {
+                abilityText.textContent = `未解锁 (还需${SPLIT_SCORE_REQUIREMENT - score}分)`;
+                abilityText.style.color = "#666";
+            }
+        }
+        
+        // 创建豆子（食物）
+        function createBeans() {
+            for (let i = 0; i < BEAN_COUNT; i++) {
+                beans.push({
+                    x: Math.random() * worldWidth,
+                    y: Math.random() * worldHeight,
+                    size: Math.random() * 4 + 2, // 豆子大小2-6
+                    color: beanColors[Math.floor(Math.random() * beanColors.length)],
+                    type: Math.random() > 0.9 ? 'special' : 'normal' // 10%特殊豆子
+                });
+            }
+        }
+        
+        // 创建可食用的其他球
+        function createEdibleBalls() {
+            for (let i = 0; i < EDIBLE_BALL_COUNT; i++) {
+                const size = Math.random() * 35 + 10; // 球大小10-45
+                const speed = 1 + (40 / size);
+                
+                edibleBalls.push({
+                    x: Math.random() * worldWidth,
+                    y: Math.random() * worldHeight,
+                    size: size,
+                    color: ballColors[Math.floor(Math.random() * ballColors.length)],
+                    speed: speed,
+                    direction: Math.random() * Math.PI * 2,
+                    behaviorTimer: 0, // 行为计时器
+                    currentBehavior: 'wander' // 当前行为：wander(漫游), chase(追击), flee(逃跑)
+                });
+            }
+        }
+        
+        // 更新显示
+        function updateDisplay() {
+            scoreElement.textContent = score;
+            
+            // 如果是分裂状态，显示两个小球的总大小
+            if (isSplit && playerBalls.length > 0) {
+                const totalSize = playerBalls.reduce((sum, ball) => sum + ball.size, 0);
+                sizeElement.textContent = Math.round(totalSize);
+            } else {
+                // 正常状态显示玩家大小
+                sizeElement.textContent = Math.round(playerSize);
+            }
+            
+            targetElement.textContent = targetScore;
+            
+            // 更新等级（基于总大小）
+            let totalPlayerSize = isSplit && playerBalls.length > 0 ? 
+                playerBalls.reduce((sum, ball) => sum + ball.size, 0) : playerSize;
+            
+            if (totalPlayerSize < 30) level = 1;
+            else if (totalPlayerSize < 60) level = 2;
+            else if (totalPlayerSize < 100) level = 3;
+            else if (totalPlayerSize < 150) level = 4;
+            else if (totalPlayerSize < 200) level = 5;
+            else if (totalPlayerSize < 300) level = 6;
+            else if (totalPlayerSize < 400) level = 7;
+            else level = 8;
+            
+            player.level = level;
+            levelElement.textContent = level;
+            levelNameElement.textContent = levelNames[level - 1];
+            playerLevelElement.textContent = level;
+            
+            // 更新分裂能力显示
+            updateAbilityDisplay();
+        }
+        
+        // 分裂玩家球
+        function splitPlayer() {
+            if (isSplit || score < SPLIT_SCORE_REQUIREMENT) return;
+            
+            // 保存原始大小和分数
+            originalPlayerSize = playerSize;
+            originalPlayerScore = score;
+            
+            // 计算分裂后的小球大小（原体积的一半）
+            const splitSize = playerSize / Math.sqrt(2); // 面积减半，半径除以√2
+            
+            // 创建两个小球
+            playerBalls = [
+                {
+                    x: player.x - player.size * 0.7,
+                    y: player.y,
+                    size: splitSize,
+                    color: '#4facfe',
+                    speed: Math.max(4, 8 - (splitSize * 0.02)), // 基于小球大小的速度
+                    level: level,
+                    // 两个小球会相互吸引，保持在一起
+                    targetX: player.x,
+                    targetY: player.y
+                },
+                {
+                    x: player.x + player.size * 0.7,
+                    y: player.y,
+                    size: splitSize,
+                    color: '#00f2fe', // 第二个小球用不同颜色
+                    speed: Math.max(4, 8 - (splitSize * 0.02)),
+                    level: level,
+                    targetX: player.x,
+                    targetY: player.y
+                }
+            ];
+            
+            // 设置分裂状态
+            isSplit = true;
+            splitTimer = SPLIT_DURATION;
+            
+            // 显示分裂信息
+            splitInfo.style.display = 'block';
+            updateSplitTimerDisplay();
+            
+            // 更新显示
+            updateDisplay();
+            
+            console.log(`玩家分裂为两个小球，大小: ${splitSize.toFixed(1)}`);
+        }
+        
+        // 合并玩家球
+        function mergePlayer() {
+            if (!isSplit || playerBalls.length === 0) return;
+            
+            // 计算两个小球的中心位置
+            const centerX = (playerBalls[0].x + playerBalls[1].x) / 2;
+            const centerY = (playerBalls[0].y + playerBalls[1].y) / 2;
+            
+            // 恢复玩家位置和大小（基于当前积分）
+            player.x = centerX;
+            player.y = centerY;
+            
+            // 恢复大小（基于当前积分，比分裂前可能更大）
+            const sizeFromScore = 20 + (score * 0.01); // 根据积分计算大小
+            playerSize = Math.max(originalPlayerSize, sizeFromScore);
+            player.size = playerSize;
+            player.speed = Math.max(2, 8 - (playerSize * 0.02));
+            
+            // 清除分裂状态
+            isSplit = false;
+            playerBalls = [];
+            
+            // 隐藏分裂信息
+            splitInfo.style.display = 'none';
+            
+            // 更新显示
+            updateDisplay();
+            
+            console.log(`玩家合并，新大小: ${playerSize.toFixed(1)}`);
+        }
+        
+        // 更新分裂计时器显示
+        function updateSplitTimerDisplay() {
+            splitTimerElement.textContent = Math.ceil(splitTimer);
+        }
+        
+        // 更新分裂计时器
+        function updateSplitTimer(deltaTime) {
+            if (!isSplit) return;
+            
+            splitTimer -= deltaTime / 1000; // 转换为秒
+            
+            // 更新显示
+            updateSplitTimerDisplay();
+            
+            // 如果时间到，合并玩家球
+            if (splitTimer <= 0) {
+                mergePlayer();
+            }
+        }
+        
+        // 优化：预创建渐变对象
+        const gradientCache = new Map();
+        
+        // 获取或创建渐变
+        function getGradient(color, size, isPlayer = false, isBean = false, isChasing = false, isFleeing = false, isSplitBall = false) {
+            const key = `${color}-${size}-${isPlayer}-${isBean}-${isChasing}-${isFleeing}-${isSplitBall}`;
+            if (gradientCache.has(key)) {
+                return gradientCache.get(key);
+            }
+            
+            const canvas = document.createElement('canvas');
+            const ctx = canvas.getContext('2d');
+            canvas.width = size * 2;
+            canvas.height = size * 2;
+            
+            const gradient = ctx.createRadialGradient(
+                size, size, size * 0.2,
+                size, size, size
+            );
+            
+            if (isPlayer) {
+                // 玩家球渐变
+                if (isSplitBall) {
+                    // 分裂状态的小球渐变
+                    gradient.addColorStop(0, '#ffffff');
+                    gradient.addColorStop(0.3, color);
+                    gradient.addColorStop(1, darkenColor(color, 30));
+                } else {
+                    // 正常玩家球渐变
+                    gradient.addColorStop(0, '#ffffff');
+                    gradient.addColorStop(0.3, color);
+                    gradient.addColorStop(1, '#2a5c8a');
+                }
+            } else if (isBean) {
+                // 豆子渐变（简单渐变）
+                gradient.addColorStop(0, '#ffffff');
+                gradient.addColorStop(0.5, color);
+                gradient.addColorStop(1, darkenColor(color, 30));
+            } else {
+                // 普通球渐变
+                if (isChasing) {
+                    // 追击状态的球 - 红色调
+                    gradient.addColorStop(0, '#ffffff');
+                    gradient.addColorStop(0.2, '#FF5252');
+                    gradient.addColorStop(1, darkenColor('#FF5252', 40));
+                } else if (isFleeing) {
+                    // 逃跑状态的球 - 蓝绿色调
+                    gradient.addColorStop(0, '#ffffff');
+                    gradient.addColorStop(0.2, '#00E5FF');
+                    gradient.addColorStop(1, darkenColor('#00E5FF', 40));
+                } else {
+                    // 漫游状态的球 - 正常颜色
+                    gradient.addColorStop(0, '#ffffff');
+                    gradient.addColorStop(0.2, color);
+                    gradient.addColorStop(1, darkenColor(color, 40));
+                }
+            }
+            
+            gradientCache.set(key, gradient);
+            return gradient;
+        }
+        
+        // 绘制球
+        function drawBall(ball, viewX, viewY, isPlayer = false, isBean = false, isChasing = false, isFleeing = false, isSplitBall = false) {
+            const screenX = ball.x - viewX;
+            const screenY = ball.y - viewY;
+            
+            // 只绘制在屏幕内的球
+            if (screenX + ball.size < 0 || screenX - ball.size > canvas.width ||
+                screenY + ball.size < 0 || screenY - ball.size > canvas.height) {
+                return;
+            }
+            
+            ctx.save();
+            ctx.translate(screenX, screenY);
+            
+            // 使用缓存的渐变
+            const gradient = getGradient(ball.color, ball.size, isPlayer, isBean, isChasing, isFleeing, isSplitBall);
+            ctx.fillStyle = gradient;
+            ctx.beginPath();
+            ctx.arc(0, 0, ball.size, 0, Math.PI * 2);
+            ctx.fill();
+            
+            // 球高光（不是豆子）
+            if (!isPlayer && !isBean) {
+                ctx.fillStyle = 'rgba(255, 255, 255, 0.3)';
+                ctx.beginPath();
+                ctx.arc(-ball.size * 0.3, -ball.size * 0.3, ball.size * 0.2, 0, Math.PI * 2);
+                ctx.fill();
+            }
+            
+            // 如果是玩家球，绘制等级
+            if (isPlayer) {
+                ctx.fillStyle = isSplitBall ? '#333' : 'white';
+                ctx.font = `bold ${Math.max(12, ball.size * 0.5)}px Arial`;
+                ctx.textAlign = 'center';
+                ctx.textBaseline = 'middle';
+                ctx.fillText(level, 0, 0);
+                
+                // 绘制玩家球光环
+                if (isSplitBall) {
+                    // 分裂状态的光环
+                    ctx.strokeStyle = ball.color;
+                    ctx.lineWidth = 2;
+                    ctx.setLineDash([3, 3]);
+                    ctx.beginPath();
+                    ctx.arc(0, 0, ball.size * 1.1, 0, Math.PI * 2);
+                    ctx.stroke();
+                    ctx.setLineDash([]);
+                } else {
+                    // 正常光环
+                    ctx.strokeStyle = ball.color;
+                    ctx.lineWidth = 3;
+                    ctx.beginPath();
+                    ctx.arc(0, 0, ball.size * 1.1, 0, Math.PI * 2);
+                    ctx.stroke();
+                }
+            }
+            
+            // 如果是特殊豆子，绘制闪烁效果
+            if (isBean && ball.type === 'special') {
+                const pulse = Math.sin(Date.now() * 0.01) * 0.5 + 0.5;
+                ctx.fillStyle = `rgba(255, 255, 0, ${0.3 + pulse * 0.3})`;
+                ctx.beginPath();
+                ctx.arc(0, 0, ball.size * 1.5, 0, Math.PI * 2);
+                ctx.fill();
+            }
+            
+            // 如果是追击状态的球，绘制红色光环
+            if (isChasing) {
+                ctx.strokeStyle = '#FF5252';
+                ctx.lineWidth = 2;
+                ctx.setLineDash([5, 5]);
+                ctx.beginPath();
+                ctx.arc(0, 0, ball.size * 1.2, 0, Math.PI * 2);
+                ctx.stroke();
+                ctx.setLineDash([]);
+            }
+            
+            // 如果是逃跑状态的球，绘制蓝绿色箭头
+            if (isFleeing) {
+                ctx.fillStyle = '#00E5FF';
+                ctx.beginPath();
+                ctx.moveTo(ball.size * 1.2, 0);
+                ctx.lineTo(ball.size * 0.7, -ball.size * 0.3);
+                ctx.lineTo(ball.size * 0.7, ball.size * 0.3);
+                ctx.closePath();
+                ctx.fill();
+            }
+            
+            // 如果是分裂状态的小球，绘制连接线
+            if (isSplitBall && playerBalls.length === 2) {
+                const otherBall = playerBalls[0] === ball ? playerBalls[1] : playerBalls[0];
+                const otherX = otherBall.x - viewX - screenX;
+                const otherY = otherBall.y - viewY - screenY;
+                
+                ctx.strokeStyle = 'rgba(79, 172, 254, 0.5)';
+                ctx.lineWidth = 2;
+                ctx.beginPath();
+                ctx.moveTo(0, 0);
+                ctx.lineTo(otherX, otherY);
+                ctx.stroke();
+            }
+            
+            ctx.restore();
+        }
+        
+        // 加深颜色函数
+        function darkenColor(color, percent) {
+            // 将颜色从十六进制转换为RGB
+            let r = parseInt(color.slice(1, 3), 16);
+            let g = parseInt(color.slice(3, 5), 16);
+            let b = parseInt(color.slice(5, 7), 16);
+            
+            // 加深颜色
+            r = Math.floor(r * (100 - percent) / 100);
+            g = Math.floor(g * (100 - percent) / 100);
+            b = Math.floor(b * (100 - percent) / 100);
+            
+            // 将RGB转换回十六进制
+            return `#${r.toString(16).padStart(2, '0')}${g.toString(16).padStart(2, '0')}${b.toString(16).padStart(2, '0')}`;
+        }
+        
+        // 绘制网格背景和地图边界
+        function drawBackground(viewX, viewY) {
+            // 浅蓝色背景
+            ctx.fillStyle = '#f0f5ff';
+            ctx.fillRect(0, 0, canvas.width, canvas.height);
+            
+            // 优化：减少网格密度
+            ctx.strokeStyle = 'rgba(79, 172, 254, 0.08)';
+            ctx.lineWidth = 1;
+            
+            const gridSize = 200;
+            const offsetX = viewX % gridSize;
+            const offsetY = viewY % gridSize;
+            
+            // 计算需要绘制的网格范围
+            const startX = -offsetX;
+            const endX = canvas.width;
+            const startY = -offsetY;
+            const endY = canvas.height;
+            
+            // 垂直线
+            for (let x = startX; x < endX; x += gridSize) {
+                ctx.beginPath();
+                ctx.moveTo(x, 0);
+                ctx.lineTo(x, canvas.height);
+                ctx.stroke();
+            }
+            
+            // 水平线
+            for (let y = startY; y < endY; y += gridSize) {
+                ctx.beginPath();
+                ctx.moveTo(0, y);
+                ctx.lineTo(canvas.width, y);
+                ctx.stroke();
+            }
+            
+            // 绘制地图边界
+            const worldLeft = -viewX;
+            const worldTop = -viewY;
+            const worldRight = worldWidth - viewX;
+            const worldBottom = worldHeight - viewY;
+            
+            // 检查边界是否在屏幕内
+            if (worldLeft >= 0 && worldLeft <= canvas.width ||
+                worldRight >= 0 && worldRight <= canvas.width ||
+                worldTop >= 0 && worldTop <= canvas.height ||
+                worldBottom >= 0 && worldBottom <= canvas.height) {
+                
+                ctx.strokeStyle = 'rgba(255, 0, 0, 0.2)';
+                ctx.lineWidth = 3;
+                ctx.setLineDash([10, 10]);
+                
+                ctx.beginPath();
+                
+                // 上边界
+                if (worldTop >= 0 && worldTop <= canvas.height) {
+                    ctx.moveTo(Math.max(worldLeft, 0), worldTop);
+                    ctx.lineTo(Math.min(worldRight, canvas.width), worldTop);
+                }
+                
+                // 下边界
+                if (worldBottom >= 0 && worldBottom <= canvas.height) {
+                    ctx.moveTo(Math.max(worldLeft, 0), worldBottom);
+                    ctx.lineTo(Math.min(worldRight, canvas.width), worldBottom);
+                }
+                
+                // 左边界
+                if (worldLeft >= 0 && worldLeft <= canvas.width) {
+                    ctx.moveTo(worldLeft, Math.max(worldTop, 0));
+                    ctx.lineTo(worldLeft, Math.min(worldBottom, canvas.height));
+                }
+                
+                // 右边界
+                if (worldRight >= 0 && worldRight <= canvas.width) {
+                    ctx.moveTo(worldRight, Math.max(worldTop, 0));
+                    ctx.lineTo(worldRight, Math.min(worldBottom, canvas.height));
+                }
+                
+                ctx.stroke();
+                ctx.setLineDash([]);
+            }
+        }
+        
+        // 计算两点之间的距离
+        function distance(x1, y1, x2, y2) {
+            return Math.sqrt((x2 - x1) ** 2 + (y2 - y1) ** 2);
+        }
+        
+        // 更新可食用球的位置和行为
+        function updateEdibleBall(ball) {
+            // 更新行为计时器
+            ball.behaviorTimer--;
+            
+            // 计算与玩家的距离
+            // 如果是分裂状态，计算与最近的小球的距离
+            let distToPlayer;
+            if (isSplit && playerBalls.length > 0) {
+                // 找到离球最近的小球
+                const distances = playerBalls.map(pBall => distance(ball.x, ball.y, pBall.x, pBall.y));
+                distToPlayer = Math.min(...distances);
+            } else {
+                distToPlayer = distance(ball.x, ball.y, player.x, player.y);
+            }
+            
+            const detectionRange = 300; // 检测范围
+            
+            // 如果行为计时器结束或玩家在检测范围内，更新行为
+            if (ball.behaviorTimer <= 0 || distToPlayer < detectionRange) {
+                // 判断球与玩家的相对大小
+                // 如果是分裂状态，比较两个小球的总大小
+                const playerTotalSize = isSplit && playerBalls.length > 0 ? 
+                    playerBalls.reduce((sum, pBall) => sum + pBall.size, 0) : playerSize;
+                    
+                const isBiggerThanPlayer = ball.size > playerTotalSize * 1.1;
+                const isSmallerThanPlayer = ball.size < playerTotalSize * 0.9;
+                
+                // 根据大小关系决定行为
+                if (isBiggerThanPlayer && distToPlayer < detectionRange) {
+                    // 比玩家大的球会追击玩家（有一定概率）
+                    if (Math.random() < 0.7) { // 70%的概率追击
+                        ball.currentBehavior = 'chase';
+                        ball.behaviorTimer = 60 + Math.random() * 60; // 1-2秒
+                    } else {
+                        ball.currentBehavior = 'wander';
+                        ball.behaviorTimer = 30 + Math.random() * 30; // 0.5-1秒
+                    }
+                } else if (isSmallerThanPlayer && distToPlayer < detectionRange) {
+                    // 比玩家小的球会躲避玩家（有一定概率）
+                    if (Math.random() < 0.8) { // 80%的概率躲避
+                        ball.currentBehavior = 'flee';
+                        ball.behaviorTimer = 60 + Math.random() * 60; // 1-2秒
+                    } else {
+                        ball.currentBehavior = 'wander';
+                        ball.behaviorTimer = 30 + Math.random() * 30; // 0.5-1秒
+                    }
+                } else {
+                    // 大小相近或不在检测范围内，漫游
+                    ball.currentBehavior = 'wander';
+                    ball.behaviorTimer = 90 + Math.random() * 90; // 1.5-3秒
+                }
+            }
+            
+            // 根据当前行为更新方向
+            let targetDirection = ball.direction;
+            
+            switch (ball.currentBehavior) {
+                case 'chase':
+                    // 追击玩家：朝向玩家方向移动
+                    // 如果是分裂状态，朝向两个小球的中心
+                    let targetX, targetY;
+                    if (isSplit && playerBalls.length > 0) {
+                        targetX = (playerBalls[0].x + playerBalls[1].x) / 2;
+                        targetY = (playerBalls[0].y + playerBalls[1].y) / 2;
+                    } else {
+                        targetX = player.x;
+                        targetY = player.y;
+                    }
+                    
+                    const dx = targetX - ball.x;
+                    const dy = targetY - ball.y;
+                    targetDirection = Math.atan2(dy, dx);
+                    
+                    // 添加一些随机性，使追击不那么精确
+                    targetDirection += (Math.random() - 0.5) * 0.3;
+                    break;
+                    
+                case 'flee':
+                    // 躲避玩家：远离玩家方向移动
+                    // 如果是分裂状态，远离两个小球的中心
+                    let fleeX, fleeY;
+                    if (isSplit && playerBalls.length > 0) {
+                        fleeX = (playerBalls[0].x + playerBalls[1].x) / 2;
+                        fleeY = (playerBalls[0].y + playerBalls[1].y) / 2;
+                    } else {
+                        fleeX = player.x;
+                        fleeY = player.y;
+                    }
+                    
+                    const fx = ball.x - fleeX;
+                    const fy = ball.y - fleeY;
+                    targetDirection = Math.atan2(fy, fx);
+                    
+                    // 添加一些随机性，使躲避更自然
+                    targetDirection += (Math.random() - 0.5) * 0.4;
+                    break;
+                    
+                case 'wander':
+                default:
+                    // 漫游：随机改变方向
+                    if (Math.random() < 0.02) {
+                        targetDirection += (Math.random() - 0.5) * 0.8;
+                    }
+                    break;
+            }
+            
+            // 平滑改变方向
+            const directionDiff = targetDirection - ball.direction;
+            const maxTurn = 0.1; // 最大转向角度
+            let turn = directionDiff;
+            
+            // 调整角度差到[-π, π]范围内
+            while (turn > Math.PI) turn -= Math.PI * 2;
+            while (turn < -Math.PI) turn += Math.PI * 2;
+            
+            // 限制转向速度
+            turn = Math.max(-maxTurn, Math.min(maxTurn, turn));
+            ball.direction += turn;
+            
+            // 标准化角度到[0, 2π]
+            while (ball.direction > Math.PI * 2) ball.direction -= Math.PI * 2;
+            while (ball.direction < 0) ball.direction += Math.PI * 2;
+            
+            // 更新位置
+            ball.x += Math.cos(ball.direction) * ball.speed;
+            ball.y += Math.sin(ball.direction) * ball.speed;
+            
+            // 边界检测（碰到边界反弹）
+            let bounced = false;
+            if (ball.x < ball.size) {
+                ball.x = ball.size;
+                ball.direction = Math.PI - ball.direction;
+                bounced = true;
+            }
+            if (ball.x > worldWidth - ball.size) {
+                ball.x = worldWidth - ball.size;
+                ball.direction = Math.PI - ball.direction;
+                bounced = true;
+            }
+            if (ball.y < ball.size) {
+                ball.y = ball.size;
+                ball.direction = -ball.direction;
+                bounced = true;
+            }
+            if (ball.y > worldHeight - ball.size) {
+                ball.y = worldHeight - ball.size;
+                ball.direction = -ball.direction;
+                bounced = true;
+            }
+            
+            // 如果撞墙，重置行为计时器
+            if (bounced) {
+                ball.behaviorTimer = 30 + Math.random() * 30;
+            }
+        }
+        
+        // 更新分裂状态的小球位置
+        function updateSplitBalls() {
+            if (!isSplit || playerBalls.length !== 2) return;
+            
+            // 计算两个小球的中心点
+            const centerX = (playerBalls[0].x + playerBalls[1].x) / 2;
+            const centerY = (playerBalls[0].y + playerBalls[1].y) / 2;
+            
+            // 更新每个小球的目标位置（另一个小球的位置）
+            playerBalls[0].targetX = playerBalls[1].x;
+            playerBalls[0].targetY = playerBalls[1].y;
+            playerBalls[1].targetX = playerBalls[0].x;
+            playerBalls[1].targetY = playerBalls[0].y;
+            
+            // 更新每个小球的位置
+            playerBalls.forEach((ball, index) => {
+                // 计算向目标移动的方向
+                const dx = ball.targetX - ball.x;
+                const dy = ball.targetY - ball.y;
+                const dist = Math.sqrt(dx * dx + dy * dy);
+                
+                // 如果距离太远，相互靠近
+                const minDistance = 50; // 最小距离
+                const maxDistance = 80; // 最大距离
+                
+                if (dist > maxDistance) {
+                    // 太远了，相互靠近
+                    const angle = Math.atan2(dy, dx);
+                    ball.x += Math.cos(angle) * ball.speed * 0.8;
+                    ball.y += Math.sin(angle) * ball.speed * 0.8;
+                } else if (dist < minDistance) {
+                    // 太近了，稍微分开
+                    const angle = Math.atan2(dy, dx);
+                    ball.x -= Math.cos(angle) * ball.speed * 0.3;
+                    ball.y -= Math.sin(angle) * ball.speed * 0.3;
+                }
+                
+                // 处理键盘输入控制两个小球一起移动
+                let moveX = 0;
+                let moveY = 0;
+                
+                if (keys.ArrowUp || keys.w) {
+                    moveY -= 1;
+                }
+                if (keys.ArrowDown || keys.s) {
+                    moveY += 1;
+                }
+                if (keys.ArrowLeft || keys.a) {
+                    moveX -= 1;
+                }
+                if (keys.ArrowRight || keys.d) {
+                    moveX += 1;
+                }
+                
+                // 如果有移动输入
+                if (moveX !== 0 || moveY !== 0) {
+                    // 标准化移动向量
+                    const magnitude = Math.sqrt(moveX * moveX + moveY * moveY);
+                    moveX /= magnitude;
+                    moveY /= magnitude;
+                    
+                    // 更新小球位置
+                    ball.x += moveX * ball.speed;
+                    ball.y += moveY * ball.speed;
+                }
+                
+                // 防止小球移出世界边界
+                ball.x = Math.max(ball.size, Math.min(worldWidth - ball.size, ball.x));
+                ball.y = Math.max(ball.size, Math.min(worldHeight - ball.size, ball.y));
+            });
+            
+            // 更新摄像机位置到两个小球的中心
+            const newCenterX = (playerBalls[0].x + playerBalls[1].x) / 2;
+            const newCenterY = (playerBalls[0].y + playerBalls[1].y) / 2;
+            
+            // 平滑移动摄像机跟随中心点
+            const targetCameraX = newCenterX - canvas.width / 2;
+            const targetCameraY = newCenterY - canvas.height / 2;
+            
+            const easing = 0.1;
+            cameraX += (targetCameraX - cameraX) * easing;
+            cameraY += (targetCameraY - cameraY) * easing;
+            
+            // 确保摄像机不超出世界边界
+            cameraX = Math.max(0, Math.min(worldWidth - canvas.width, cameraX));
+            cameraY = Math.max(0, Math.min(worldHeight - canvas.height, cameraY));
+        }
+        
+        // 检测碰撞
+        function checkCollisions() {
+            // 检查玩家与豆子的碰撞
+            const playerEntities = isSplit ? playerBalls : [player];
+            
+            for (let i = beans.length - 1; i >= 0; i--) {
+                const bean = beans[i];
+                
+                for (let j = 0; j < playerEntities.length; j++) {
+                    const playerEntity = playerEntities[j];
+                    const dx = playerEntity.x - bean.x;
+                    const dy = playerEntity.y - bean.y;
+                    const distance = Math.sqrt(dx * dx + dy * dy);
+                    
+                    // 玩家可以吃掉豆子
+                    if (distance < playerEntity.size) {
+                        // 增加分数
+                        if (bean.type === 'special') {
+                            score += 50; // 特殊豆子50分
+                        } else {
+                            score += 10; // 普通豆子10分
+                        }
+                        
+                        // 稍微增加玩家大小
+                        if (isSplit) {
+                            // 分裂状态下，两个小球都稍微变大
+                            playerBalls.forEach(ball => {
+                                ball.size += 0.25;
+                                ball.speed = Math.max(4, 8 - (ball.size * 0.02));
+                            });
+                        } else {
+                            playerSize += 0.5;
+                            player.size = playerSize;
+                            player.speed = Math.max(2, 8 - (playerSize * 0.02));
+                        }
+                        
+                        // 移除被吃掉的豆子
+                        beans.splice(i, 1);
+                        
+                        // 创建新的豆子
+                        beans.push({
+                            x: Math.random() * worldWidth,
+                            y: Math.random() * worldHeight,
+                            size: Math.random() * 4 + 2,
+                            color: beanColors[Math.floor(Math.random() * beanColors.length)],
+                            type: Math.random() > 0.9 ? 'special' : 'normal'
+                        });
+                        
+                        // 更新显示
+                        updateDisplay();
+                        
+                        // 检查是否达到目标分数
+                        if (score >= targetScore) {
+                            endGame(true);
+                            return;
+                        }
+                        
+                        break; // 一个豆子只能被一个玩家实体吃掉
+                    }
+                }
+            }
+            
+            // 检查玩家与可食用球的碰撞
+            for (let i = edibleBalls.length - 1; i >= 0; i--) {
+                const ball = edibleBalls[i];
+                
+                // 计算玩家总大小（如果是分裂状态，计算两个小球的总大小）
+                const playerTotalSize = isSplit && playerBalls.length > 0 ? 
+                    playerBalls.reduce((sum, pBall) => sum + pBall.size, 0) : playerSize;
+                
+                // 检查每个玩家实体与球的碰撞
+                for (let j = 0; j < playerEntities.length; j++) {
+                    const playerEntity = playerEntities[j];
+                    const dx = playerEntity.x - ball.x;
+                    const dy = playerEntity.y - ball.y;
+                    const dist = Math.sqrt(dx * dx + dy * dy);
+                    
+                    // 玩家可以吃掉比自己小的球
+                    if (dist < playerEntity.size && playerTotalSize > ball.size * 1.1) {
+                        // 增加分数和大小
+                        score += Math.round(ball.size * 3);
+                        
+                        if (isSplit) {
+                            // 分裂状态下，两个小球都变大
+                            playerBalls.forEach(pBall => {
+                                pBall.size += ball.size * 0.075; // 每个小球增加7.5%
+                                pBall.speed = Math.max(4, 8 - (pBall.size * 0.02));
+                            });
+                        } else {
+                            playerSize += ball.size * 0.15;
+                            player.size = playerSize;
+                            player.speed = Math.max(2, 8 - (playerSize * 0.02));
+                        }
+                        
+                        // 移除被吃掉的球
+                        edibleBalls.splice(i, 1);
+                        
+                        // 创建新的可食用球
+                        const newSize = Math.random() * 35 + 10;
+                        edibleBalls.push({
+                            x: Math.random() * worldWidth,
+                            y: Math.random() * worldHeight,
+                            size: newSize,
+                            color: ballColors[Math.floor(Math.random() * ballColors.length)],
+                            speed: 1 + (40 / newSize),
+                            direction: Math.random() * Math.PI * 2,
+                            behaviorTimer: 0,
+                            currentBehavior: 'wander'
+                        });
+                        
+                        // 更新显示
+                        updateDisplay();
+                        
+                        // 检查是否达到目标分数
+                        if (score >= targetScore) {
+                            endGame(true);
+                            return;
+                        }
+                        
+                        break; // 一个球只能被一个玩家实体吃掉
+                    }
+                    
+                    // 如果球比玩家实体大，并且碰到玩家实体，玩家被吃掉（游戏结束）
+                    if (dist < playerEntity.size + ball.size && ball.size > playerEntity.size * 1.1) {
+                        endGame(false);
+                        return;
+                    }
+                }
+            }
+        }
+        
+        // 游戏结束
+        function endGame(isWin) {
+            gameRunning = false;
+            
+            if (isWin) {
+                finalScoreElement.textContent = score;
+                gameOverScreen.style.display = 'flex';
+            } else {
+                // 游戏失败逻辑
+                setTimeout(() => {
+                    alert(`游戏结束！你被更大的球吃掉了！\n最终得分: ${score}\n点击确定重新开始`);
+                    initGame();
+                }, 100);
+            }
+        }
+        
+        // 绘制迷你地图
+        function drawMiniMap() {
+            miniMapCtx.clearRect(0, 0, miniMapCanvas.width, miniMapCanvas.height);
+            
+            // 绘制背景
+            miniMapCtx.fillStyle = 'rgba(255, 255, 255, 0.9)';
+            miniMapCtx.fillRect(0, 0, miniMapCanvas.width, miniMapCanvas.height);
+            
+            // 计算比例尺
+            const scaleX = miniMapCanvas.width / worldWidth;
+            const scaleY = miniMapCanvas.height / worldHeight;
+            
+            // 绘制地图边界
+            miniMapCtx.strokeStyle = 'rgba(0, 0, 0, 0.2)';
+            miniMapCtx.lineWidth = 2;
+            miniMapCtx.strokeRect(0, 0, miniMapCanvas.width, miniMapCanvas.height);
+            
+            // 绘制当前视野区域
+            const viewportX = cameraX * scaleX;
+            const viewportY = cameraY * scaleY;
+            const viewportWidth = canvas.width * scaleX;
+            const viewportHeight = canvas.height * scaleY;
+            
+            miniMapCtx.strokeStyle = 'rgba(79, 172, 254, 0.7)';
+            miniMapCtx.lineWidth = 1;
+            miniMapCtx.strokeRect(viewportX, viewportY, viewportWidth, viewportHeight);
+            
+            // 绘制豆子 - 只绘制一部分以避免性能问题
+            const maxBeansToDraw = Math.min(beans.length, 50);
+            for (let i = 0; i < maxBeansToDraw; i++) {
+                const bean = beans[i];
+                const beanX = bean.x * scaleX;
+                const beanY = bean.y * scaleY;
+                
+                miniMapCtx.fillStyle = bean.type === 'special' ? '#FFD700' : bean.color;
+                miniMapCtx.beginPath();
+                miniMapCtx.arc(beanX, beanY, 1, 0, Math.PI * 2);
+                miniMapCtx.fill();
+            }
+            
+            // 绘制可食用球
+            for (const ball of edibleBalls) {
+                const ballX = ball.x * scaleX;
+                const ballY = ball.y * scaleY;
+                
+                // 根据行为状态使用不同颜色
+                if (ball.currentBehavior === 'chase') {
+                    miniMapCtx.fillStyle = '#FF5252';
+                } else if (ball.currentBehavior === 'flee') {
+                    miniMapCtx.fillStyle = '#00E5FF';
+                } else {
+                    miniMapCtx.fillStyle = ball.color;
+                }
+                
+                miniMapCtx.beginPath();
+                miniMapCtx.arc(ballX, ballY, Math.max(1, ball.size * scaleX * 0.3), 0, Math.PI * 2);
+                miniMapCtx.fill();
+            }
+            
+            // 绘制玩家球
+            if (isSplit && playerBalls.length > 0) {
+                // 绘制分裂的小球
+                playerBalls.forEach(ball => {
+                    const ballX = ball.x * scaleX;
+                    const ballY = ball.y * scaleY;
+                    
+                    miniMapCtx.fillStyle = ball.color;
+                    miniMapCtx.beginPath();
+                    miniMapCtx.arc(ballX, ballY, Math.max(2, ball.size * scaleX * 0.5), 0, Math.PI * 2);
+                    miniMapCtx.fill();
+                });
+            } else {
+                // 绘制单个玩家球
+                const playerX = player.x * scaleX;
+                const playerY = player.y * scaleY;
+                
+                miniMapCtx.fillStyle = player.color;
+                miniMapCtx.beginPath();
+                miniMapCtx.arc(playerX, playerY, Math.max(4, player.size * scaleX * 0.5), 0, Math.PI * 2);
+                miniMapCtx.fill();
+            }
+            
+            // 绘制玩家等级
+            const centerX = isSplit && playerBalls.length > 0 ? 
+                (playerBalls[0].x + playerBalls[1].x) / 2 * scaleX : player.x * scaleX;
+            const centerY = isSplit && playerBalls.length > 0 ? 
+                (playerBalls[0].y + playerBalls[1].y) / 2 * scaleY : player.y * scaleY;
+            
+            miniMapCtx.fillStyle = '#00f2fe';
+            miniMapCtx.font = 'bold 12px Arial';
+            miniMapCtx.textAlign = 'center';
+            miniMapCtx.textBaseline = 'middle';
+            miniMapCtx.fillText(level, centerX, centerY);
+        }
+        
+        // 更新摄像机位置（跟随玩家）
+        function updateCamera() {
+            if (isSplit) {
+                // 分裂状态下，摄像机跟随两个小球的中心
+                updateSplitBalls(); // 这个函数已经更新了摄像机
+                return;
+            }
+            
+            // 平滑移动摄像机跟随玩家
+            const targetCameraX = player.x - canvas.width / 2;
+            const targetCameraY = player.y - canvas.height / 2;
+            
+            // 使用缓动效果使摄像机移动更平滑
+            const easing = 0.1;
+            cameraX += (targetCameraX - cameraX) * easing;
+            cameraY += (targetCameraY - cameraY) * easing;
+            
+            // 确保摄像机不超出世界边界
+            cameraX = Math.max(0, Math.min(worldWidth - canvas.width, cameraX));
+            cameraY = Math.max(0, Math.min(worldHeight - canvas.height, cameraY));
+        }
+        
+        // 更新键盘控制（非分裂状态）
+        function updatePlayerPosition(deltaTime) {
+            if (isSplit) return; // 分裂状态下在updateSplitBalls中处理
+            
+            let moveX = 0;
+            let moveY = 0;
+            
+            // 计算移动方向
+            if (keys.ArrowUp || keys.w) {
+                moveY -= 1;
+                keyUp.classList.add('active');
+            } else {
+                keyUp.classList.remove('active');
+            }
+            
+            if (keys.ArrowDown || keys.s) {
+                moveY += 1;
+                keyDown.classList.add('active');
+            } else {
+                keyDown.classList.remove('active');
+            }
+            
+            if (keys.ArrowLeft || keys.a) {
+                moveX -= 1;
+                keyLeft.classList.add('active');
+            } else {
+                keyLeft.classList.remove('active');
+            }
+            
+            if (keys.ArrowRight || keys.d) {
+                moveX += 1;
+                keyRight.classList.add('active');
+            } else {
+                keyRight.classList.remove('active');
+            }
+            
+            // 如果有移动输入
+            if (moveX !== 0 || moveY !== 0) {
+                // 标准化移动向量
+                const magnitude = Math.sqrt(moveX * moveX + moveY * moveY);
+                moveX /= magnitude;
+                moveY /= magnitude;
+                
+                // 更新玩家位置
+                player.x += moveX * player.speed;
+                player.y += moveY * player.speed;
+                
+                // 防止玩家移出世界边界
+                player.x = Math.max(player.size, Math.min(worldWidth - player.size, player.x));
+                player.y = Math.max(player.size, Math.min(worldHeight - player.size, player.y));
+            }
+        }
+        
+        // 处理分裂按键
+        function handleSplitKey() {
+            if (keys.q && !isSplit && score >= SPLIT_SCORE_REQUIREMENT) {
+                splitPlayer();
+                keys.q = false; // 重置按键状态，避免连续分裂
+            }
+        }
+        
+        // 计算FPS
+        function updateFPS(currentTime) {
+            const deltaTime = currentTime - lastTime;
+            lastTime = currentTime;
+            fps = Math.round(1000 / deltaTime);
+            fpsCounter.textContent = fps;
+            return deltaTime;
+        }
+        
+        // 游戏主循环
+        function gameLoop(currentTime) {
+            if (!gameRunning) return;
+            
+            // 限制帧率
+            if (currentTime - lastFrameTime < frameTime) {
+                animationId = requestAnimationFrame(gameLoop);
+                return;
+            }
+            lastFrameTime = currentTime;
+            
+            // 更新FPS和获取deltaTime
+            const deltaTime = updateFPS(currentTime);
+            
+            // 处理分裂按键
+            handleSplitKey();
+            
+            // 更新分裂计时器
+            updateSplitTimer(deltaTime);
+            
+            // 更新玩家位置（键盘控制）
+            updatePlayerPosition(deltaTime);
+            
+            // 更新摄像机位置
+            updateCamera();
+            
+            // 更新可食用球位置和行为
+            edibleBalls.forEach(updateEdibleBall);
+            
+            // 绘制背景
+            drawBackground(cameraX, cameraY);
+            
+            // 绘制豆子
+            beans.forEach(bean => drawBall(bean, cameraX, cameraY, false, true));
+            
+            // 绘制可食用球
+            edibleBalls.forEach(ball => drawBall(ball, cameraX, cameraY, false, false, 
+                ball.currentBehavior === 'chase', ball.currentBehavior === 'flee'));
+            
+            // 绘制玩家球
+            if (isSplit && playerBalls.length > 0) {
+                // 绘制分裂的小球
+                playerBalls.forEach(ball => drawBall(ball, cameraX, cameraY, true, false, false, false, true));
+            } else {
+                // 绘制单个玩家球
+                drawBall(player, cameraX, cameraY, true);
+            }
+            
+            // 检测碰撞
+            checkCollisions();
+            
+            // 绘制迷你地图
+            drawMiniMap();
+            
+            // 继续游戏循环
+            animationId = requestAnimationFrame(gameLoop);
+        }
+        
+        // 键盘事件处理
+        function handleKeyDown(e) {
+            if (keys.hasOwnProperty(e.key)) {
+                keys[e.key] = true;
+                e.preventDefault(); // 防止方向键滚动页面
+            }
+            
+            // 特别处理Q键分裂
+            if (e.key === 'q' || e.key === 'Q') {
+                keys.q = true;
+                e.preventDefault();
+            }
+        }
+        
+        function handleKeyUp(e) {
+            if (keys.hasOwnProperty(e.key)) {
+                keys[e.key] = false;
+                e.preventDefault();
+            }
+            
+            // 特别处理Q键分裂
+            if (e.key === 'q' || e.key === 'Q') {
+                keys.q = false;
+                e.preventDefault();
+            }
+        }
+        
+        // 事件监听
+        startBtn.addEventListener('click', () => {
+            initGame();
+            startBtn.disabled = true;
+            startBtn.style.display = 'none';
+            restartBtn.style.display = 'inline-block';
+        });
+        
+        restartBtn.addEventListener('click', initGame);
+        gameOverRestartBtn.addEventListener('click', () => {
+            initGame();
+            gameOverScreen.style.display = 'none';
+        });
+        
+        // 键盘事件监听
+        window.addEventListener('keydown', handleKeyDown);
+        window.addEventListener('keyup', handleKeyUp);
+        
+        // 窗口大小变化时调整canvas
+        window.addEventListener('resize', () => {
+            resizeCanvas();
+        });
+        
+        // 防止方向键滚动页面
+        window.addEventListener('keydown', (e) => {
+            if ([32, 37, 38, 39, 40, 81, 113].includes(e.keyCode)) {
+                e.preventDefault();
+            }
+        }, false);
+        
+        // 初始化canvas尺寸
+        resizeCanvas();
+        
+        // 初始显示
+        updateDisplay();
+        
+        // 初始绘制
+        ctx.fillStyle = '#f0f5ff';
+        ctx.fillRect(0, 0, canvas.width, canvas.height);
+        
+        // 绘制初始提示
+        ctx.fillStyle = '#333';
+        ctx.font = '24px Arial';
+        ctx.textAlign = 'center';
+        ctx.fillText('点击"开始游戏"按钮开始', canvas.width/2, canvas.height/2);
+        
+        ctx.fillStyle = 'rgba(51, 51, 51, 0.7)';
+        ctx.font = '18px Arial';
+        ctx.fillText('使用方向键或WASD控制移动，4500分后按Q分裂', canvas.width/2, canvas.height/2 + 40);
+    </script>
+</body>
+</html>
